@@ -341,7 +341,7 @@
 		<key>com.apple.iokit.IOStorageFamily</key>
 		<string>2.1</string>
 		<key>com.apple.iokit.IOUSBHostFamily</key>
-		<string>1.2</string>
+		<string>1.1</string>
 		<key>com.apple.kpi.iokit</key>
 		<string>16.4</string>
 		<key>com.apple.kpi.libkern</key>
