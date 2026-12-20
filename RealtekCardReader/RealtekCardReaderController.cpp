@@ -571,6 +571,11 @@ IOReturn RealtekCardReaderController::setPowerState(unsigned long powerStateOrdi
         return kIOPMAckImplied;
     }
     
+    if (powerStateOrdinal == this->getPowerState())
+    {
+        return kIOPMAckImplied;
+    }
+
     pinfo("Setting the power state from %u to %lu.", this->getPowerState(), powerStateOrdinal);
     
     if (powerStateOrdinal == 0)
