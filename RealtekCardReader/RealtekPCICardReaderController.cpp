@@ -681,7 +681,7 @@ IOReturn RealtekPCICardReaderController::loadCommandTransferResponseGated(UInt32
 ///
 UInt64 RealtekPCICardReaderController::transformIOVMSegment(IODMACommand::Segment32 segment)
 {
-    return static_cast<UInt64>(segment.fIOVMAddr) << 32 | static_cast<UInt64>(segment.fLength) << 12;
+    return static_cast<UInt64>(segment.fIOVMAddr) << 32 | static_cast<UInt64>(segment.fLength & 0xFFFF) << 12;
 }
 
 ///
@@ -721,7 +721,12 @@ IOReturn RealtekPCICardReaderController::enqueueDMACommand(IODMACommand* command
     // so the maximum number of segments is 524288 / 4096 = 128.
     // As a result, it should be sufficient to call `gen32IOVMSegments()` once,
     // and the returned offset should be identical to the length of the memory descriptor.
-    psoftassert(command->getMemoryDescriptor()->getLength() == offset, "Detected Inconsistency: Offset != DMA Buffer Length.");
+    if (numSegments == 0 || command->getMemoryDescriptor()->getLength() != offset)
+    {
+        perr("Detected DMA scatter/gather inconsistency: numSegments=%u, offset=%llu, length=%llu.",
+             numSegments, offset, command->getMemoryDescriptor()->getLength());
+        return kIOReturnError;
+    }
     
     pinfo("Generated a scatter/gather list from the given DMA command. Offset = %llu; Number of entries = %d.", offset, numSegments);
     
@@ -1832,7 +1837,7 @@ IOReturn RealtekPCICardReaderController::readPingPongBuffer(UInt8* destination, 
         }
         
         // Copy the register values from the command buffer to the destination buffer
-        retVal = this->readHostBuffer(index, destination + index, newLength);
+        retVal = this->readHostBuffer(0, destination + index, newLength);
         
         if (retVal != kIOReturnSuccess)
         {
@@ -2375,6 +2380,12 @@ void RealtekPCICardReaderController::prepareToSleep()
     
     // Detach the card if present
     super::prepareToSleep();
+
+    // super::prepareToSleep() can re-arm idleTimer via WorkerStateGuard; cancel it again before powering down
+    if (this->idleTimer != nullptr)
+    {
+        this->idleTimer->cancelTimeout();
+    }
     
     // Turn off the LED
     psoftassert(this->turnOffLED() == kIOReturnSuccess, "Failed to turn off the LED.");
@@ -2457,6 +2468,9 @@ bool RealtekPCICardReaderController::interruptEventSourceFilter(IOFilterInterrup
     UInt32 pendingInterrupts = this->readRegister32(rBIPR);
     
     UInt32 enabledInterrupts = this->readRegister32(rBIER);
+
+    if (pendingInterrupts == 0xFFFFFFFF || enabledInterrupts == 0xFFFFFFFF)
+        return false;
     
     return (pendingInterrupts & enabledInterrupts) != 0;
 }

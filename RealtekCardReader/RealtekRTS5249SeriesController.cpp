@@ -335,7 +335,7 @@ IOReturn RealtekRTS5249SeriesController::initHardwareFromConfig()
         
         IOReturn retVal;
         
-        if (!regVal.contains(PCI_L1SS_CTL1_L1SS_MASK))
+        if (regVal.bitwiseAnd(PCI_L1SS_CTL1_L1SS_MASK).isEmpty())
         {
             pinfo("Enabling the OOBS polling...");
             
@@ -389,10 +389,7 @@ IOReturn RealtekRTS5249SeriesController::initHardwareFromConfig()
         }
     }
     
-    this->parameters.pm.forceClockRequest = !(this->parameters.pm.enableASPML11  &&
-                                              this->parameters.pm.enableASPML12  &&
-                                              this->parameters.pm.enablePCIPML11 &&
-                                              this->parameters.pm.enablePCIPML12);
+    this->parameters.pm.forceClockRequest = regVal.bitwiseAnd(PCI_L1SS_CTL1_L1SS_MASK).isEmpty();
     
     pinfo("Force Clock Request = %s.", YESNO(this->parameters.pm.forceClockRequest));
     
