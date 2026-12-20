@@ -1,1 +1,0 @@
-xcodebuild -configuration Release -arch x86_64 MACOSX_DEPLOYMENT_TARGET=10.12 clean build
